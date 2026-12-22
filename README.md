@@ -116,6 +116,10 @@ Today, most homeowners piece together four disconnected tools over the course of
 
 All screenshots use fictional demo data.
 
+<p align="center">
+  <img src="docs/screenshots/mobile-overview.png" width="320" alt="HomeBuild Ledger on a phone">
+</p>
+
 | Reports | Funding & loans |
 | --- | --- |
 | ![Reports screen](docs/screenshots/reports.png) | ![Funding and loans screen](docs/screenshots/funding.png) |
