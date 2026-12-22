@@ -65,6 +65,15 @@ Generic expense trackers and accounting suites fail homeowners for a structural 
 
 Existing options sit at the extremes: **too generic** (personal expense trackers), **too heavy** (builder/contractor ERP with subscriptions and accounting jargon) or **too manual** (a spreadsheet that is not mobile-first and has no bills, payments, reminders or reports).
 
+## Current system
+
+Today, most homeowners piece together four disconnected tools over the course of a build:
+
+- **Spreadsheets (Excel / Google Sheets):** Easy to start, but fragile on a phone at a construction site — no attached bill photos, no partial-payment tracking per vendor, no due reminders and manual formulas that break as stages or budgets change.
+- **Chat threads, bank SMS & paper notebooks:** Contractor estimates, material receipts and payment confirmations sit scattered across WhatsApp chats, gallery folders and diaries, making it hard to verify what is already paid versus still owed.
+- **Personal expense trackers:** Built for recurring monthly household spending rather than multi-year project budgets, sanctioned vs disbursed loans, vendor credit and construction stages.
+- **Contractor / builder ERP software:** Priced and designed for commercial construction teams with GST/accounting workflows and steep setup overhead that an individual homeowner does not need.
+
 ## Solution
 
 **HomeBuild Ledger is a finance workspace dedicated to the homeowner's side of a house build.** It follows money the way a build actually happens — budget → funding → paid and credit expenses → dues, instalments and payment records → reports — in an installable, mobile-first web app.
