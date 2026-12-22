@@ -128,9 +128,6 @@ All screenshots use fictional demo data.
 | **Cloud build — sign-in with local fallback** | **Local-only build — blank `config.js`** |
 | ![Sign-in screen with Use locally on this device option](docs/screenshots/sign-in.png) | ![Local workspace overview showing Local workspace and Saved on this device](docs/screenshots/local-overview.png) |
 
-<p align="center">
-  <img src="docs/screenshots/mobile-overview.png" width="320" alt="HomeBuild Ledger on a phone">
-</p>
 
 ## Languages and tech stack
 
