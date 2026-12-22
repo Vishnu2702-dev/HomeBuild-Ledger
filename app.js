@@ -343,6 +343,7 @@
   const SUPABASE_CONFIG_KEY = 'homebuild-ledger-supabase';
   const SESSION_KEY = 'homebuild-ledger-session';
   const PROJECT_KEY = 'homebuild-ledger-project';
+  const LOCAL_MODE_KEY = 'homebuild-ledger-local-mode';
   const LEGACY_STORAGE_KEY = 'homebuild-ledger-v1';
 
   function readCaptchaSiteKey() {
@@ -381,21 +382,45 @@
     budgetRevisions: [],
   };
 
-  function saveSupabaseConfig(url, anonKey) {
-    const cleanUrl = String(url || '').trim().replace(/\/+$/, '');
-    const cleanKey = String(anonKey || '').trim();
-    if (!/^https?:\/\//i.test(cleanUrl)) {
-      throw new Error('Enter a valid Supabase project URL starting with https://');
-    }
-    if (cleanKey.length < 20) {
-      throw new Error('Paste the complete publishable / anon key from Supabase.');
-    }
-    config = { url: cleanUrl, anonKey: cleanKey, captchaSiteKey: readCaptchaSiteKey(), configured: true };
+  /* Two ways to run the app from the same code:
+     • Local mode — projects, bills and payments are saved in this browser's
+       storage (IndexedDB). It needs no account and no network. When config.js
+       is blank (the open-source default) the app opens straight into it.
+     • Cloud mode — when config.js carries a Supabase URL and publishable key
+       (the public website build), people sign in and their data lives in
+       Supabase with row-level security.
+     On a cloud build, someone can still choose local mode from the sign-in
+     screen; that choice is remembered in localStorage. */
+
+  function readLocalModePreference() {
     try {
-      localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+      return localStorage.getItem(LOCAL_MODE_KEY) === '1';
     } catch (error) {
-      // Private browsing may block storage; the connection still works for this tab.
+      return false;
     }
+  }
+
+  function writeLocalModePreference(enabled) {
+    try {
+      if (enabled) localStorage.setItem(LOCAL_MODE_KEY, '1');
+      else localStorage.removeItem(LOCAL_MODE_KEY);
+    } catch (error) {
+      // Storage can be unavailable in private browsing; the choice still holds for this tab.
+    }
+  }
+
+  function isLocalMode() {
+    return Boolean(session && session.local);
+  }
+
+  function createLocalSession() {
+    return {
+      local: true,
+      access_token: '',
+      refresh_token: '',
+      expires_at: 0,
+      user: { id: 'local-device', email: '', user_metadata: { full_name: 'Homeowner' } },
+    };
   }
 
   function loadStoredSession() {
@@ -468,7 +493,7 @@
   }
 
   async function authRequest(path, { method = 'POST', body, token } = {}) {
-    if (!config.configured) throw new Error('Connect Supabase first.');
+    if (!config.configured) throw new Error('Supabase is not configured for this build.');
     const headers = { apikey: config.anonKey };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -535,6 +560,7 @@
 
   async function ensureFreshSession() {
     if (!session) return null;
+    if (isLocalMode()) return session;
     if (session.expires_at && session.expires_at - 60000 > Date.now()) return session;
     try {
       return await refreshSession();
@@ -544,7 +570,357 @@
     }
   }
 
+  /* ───────────────────────── Local device storage (IndexedDB) ─────────────────────────
+     Local mode mirrors the small slice of the Supabase REST API that the app
+     uses (/rest/v1/<table> with eq filters, ordering and inserts/patches/deletes).
+     Every data function above goes through apiRequest(), so routing it here
+     keeps the same row shapes, mappers and UI code for both modes. Bills are
+     stored as blobs in the same IndexedDB database under their local path. */
+
+  const LOCAL_DB_NAME = 'homebuild-ledger-local';
+  const LOCAL_DB_VERSION = 1;
+  const LOCAL_BILL_STORE = 'bills';
+  const LOCAL_TABLES = ['projects', 'funds', 'expenses', 'dues', 'due_payments', 'budget_revisions'];
+
+  // If IndexedDB is blocked (some private-browsing setups), fall back to memory
+  // for this tab so the app still opens; a toast warns that changes will not
+  // survive a reload.
+  const localMemory = { tables: {}, bills: {} };
+  let localDbPromise = null;
+  let localDbUnavailable = false;
+  let localStorageWarningShown = false;
+  let localStampMs = 0;
+
+  function localTimestamp() {
+    localStampMs = Math.max(Date.now(), localStampMs + 1);
+    return new Date(localStampMs).toISOString();
+  }
+
+  function openLocalDb() {
+    if (localDbUnavailable) return Promise.reject(new Error('Local browser storage is unavailable.'));
+    if (localDbPromise) return localDbPromise;
+    localDbPromise = new Promise((resolve, reject) => {
+      let request;
+      try {
+        if (typeof indexedDB === 'undefined') throw new Error('This browser does not support IndexedDB.');
+        request = indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
+      } catch (error) {
+        localDbUnavailable = true;
+        reject(error);
+        return;
+      }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        LOCAL_TABLES.forEach((name) => {
+          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
+        });
+        if (!db.objectStoreNames.contains(LOCAL_BILL_STORE)) {
+          db.createObjectStore(LOCAL_BILL_STORE, { keyPath: 'path' });
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch (error) {
+            // ignore
+          }
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        localDbUnavailable = true;
+        reject(request.error || new Error('Could not open local browser storage.'));
+      };
+    });
+    return localDbPromise;
+  }
+
+  async function localBackend() {
+    if (localDbUnavailable) return null;
+    try {
+      return await openLocalDb();
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function warnLocalMemoryFallback() {
+    if (localStorageWarningShown) return;
+    localStorageWarningShown = true;
+    window.setTimeout(() => {
+      showToast('This browser blocked local storage — changes will be lost when this tab closes.');
+    }, 700);
+  }
+
+  async function localReadTable(table) {
+    const db = await localBackend();
+    if (!db) {
+      warnLocalMemoryFallback();
+      return (localMemory.tables[table] || []).map((row) => ({ ...row }));
+    }
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(table, 'readonly');
+      const request = tx.objectStore(table).getAll();
+      request.onsuccess = () => resolve((request.result || []).map((row) => ({ ...row })));
+      request.onerror = () => reject(request.error || new Error('Could not read local data.'));
+    });
+  }
+
+  async function localStoreRows(table, putRows = [], deleteIds = []) {
+    const db = await localBackend();
+    if (!db) {
+      warnLocalMemoryFallback();
+      const removed = new Set(deleteIds);
+      const byId = new Map(
+        (localMemory.tables[table] || [])
+          .filter((row) => !removed.has(row.id))
+          .map((row) => [row.id, row])
+      );
+      putRows.forEach((row) => byId.set(row.id, { ...row }));
+      localMemory.tables[table] = [...byId.values()];
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(table, 'readwrite');
+      const store = tx.objectStore(table);
+      deleteIds.forEach((id) => store.delete(id));
+      putRows.forEach((row) => store.put(row));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Could not save to local storage.'));
+      tx.onabort = () => reject(tx.error || new Error('Local storage write was cancelled.'));
+    });
+  }
+
+  async function localSaveBill(record) {
+    const db = await localBackend();
+    if (!db) {
+      warnLocalMemoryFallback();
+      localMemory.bills[record.path] = record;
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(LOCAL_BILL_STORE, 'readwrite');
+      tx.objectStore(LOCAL_BILL_STORE).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Could not save the bill on this device.'));
+      tx.onabort = () => reject(tx.error || new Error('Could not save the bill on this device.'));
+    });
+  }
+
+  async function localReadBill(path) {
+    const db = await localBackend();
+    if (!db) {
+      warnLocalMemoryFallback();
+      return localMemory.bills[path] || null;
+    }
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(LOCAL_BILL_STORE, 'readonly');
+      const request = tx.objectStore(LOCAL_BILL_STORE).get(path);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error('Could not read the bill from this device.'));
+    });
+  }
+
+  async function localDeleteBills(paths) {
+    if (!paths || paths.length === 0) return;
+    const db = await localBackend();
+    if (!db) {
+      paths.forEach((path) => {
+        delete localMemory.bills[path];
+      });
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(LOCAL_BILL_STORE, 'readwrite');
+      const store = tx.objectStore(LOCAL_BILL_STORE);
+      paths.forEach((path) => store.delete(path));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Could not remove the bill from this device.'));
+      tx.onabort = () => reject(tx.error || new Error('Could not remove the bill from this device.'));
+    });
+  }
+
+  function localWriteError(error) {
+    if (error && (error.name === 'QuotaExceededError' || /quota/i.test(error.message || ''))) {
+      return new Error('Local storage is full. Delete some bills or old projects, then try again.');
+    }
+    return error;
+  }
+
+  const LOCAL_ROW_DEFAULTS = {
+    projects: () => ({ location: '', area_sqft: 0, budget: 0, stage_weights: null }),
+    funds: () => ({
+      name: '', type: 'other', interest_rate: 0, sanctioned: 0, received: 0,
+      approval_date: null, received_date: null, due_date: null, due_amount: 0, tenure_months: 0, note: '',
+    }),
+    expenses: () => ({
+      vendor: '', category: 'Other', stage: 'structure', payment_mode: null, due_date: null, paid_date: null,
+      bill_name: '', bill_path: '', bill_type: '', bill_size: 0,
+    }),
+    dues: () => ({
+      vendor: '', type: 'other', stage: 'structure', status: 'open', note: '',
+      expense_id: null, fund_id: null, paid_date: null, payment_mode: null, recurrence: 'none', series_id: null,
+    }),
+    due_payments: () => ({ payment_mode: 'UPI', note: '' }),
+    budget_revisions: () => ({}),
+  };
+
+  function localRowMatches(row, params) {
+    for (const [key, raw] of params.entries()) {
+      if (key === 'select' || key === 'order') continue;
+      if (raw.startsWith('eq.')) {
+        const expected = raw.slice(3);
+        const actual = row[key] == null ? '' : String(row[key]);
+        if (actual !== expected) return false;
+      }
+    }
+    return true;
+  }
+
+  function localSortRows(rows, order) {
+    if (!order) return rows;
+    const specs = String(order)
+      .split(',')
+      .map((part) => {
+        const [field, direction = 'asc'] = part.trim().split('.');
+        return { field, sign: /^desc$/i.test(direction) ? -1 : 1 };
+      })
+      .filter((spec) => spec.field);
+    if (specs.length === 0) return rows;
+    return rows.slice().sort((a, b) => {
+      for (const { field, sign } of specs) {
+        const av = a[field] == null ? '' : a[field];
+        const bv = b[field] == null ? '' : b[field];
+        let diff;
+        if (typeof av === 'number' && typeof bv === 'number') diff = av - bv;
+        else diff = String(av).localeCompare(String(bv));
+        if (diff !== 0) return diff * sign;
+      }
+      return 0;
+    });
+  }
+
+  async function localValidateProject(row, currentId) {
+    const name = String(row.name || '').trim();
+    if (name.length < 1 || name.length > 60) {
+      throw new Error('Project name must be between 1 and 60 characters.');
+    }
+    const rows = await localReadTable('projects');
+    const clash = rows.some((other) => other.id !== currentId
+      && other.user_id === row.user_id
+      && String(other.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (clash) throw new Error('duplicate key value violates unique constraint "projects_user_name_unique"');
+  }
+
+  async function localValidateDueLinks(row) {
+    if (row.expense_id) {
+      const linked = (await localReadTable('expenses')).some((item) => item.id === row.expense_id
+        && item.project_id === row.project_id && item.user_id === row.user_id);
+      if (!linked) throw new Error('Linked expense must belong to the same project and user.');
+    }
+    if (row.fund_id) {
+      const linked = (await localReadTable('funds')).some((item) => item.id === row.fund_id
+        && item.project_id === row.project_id && item.user_id === row.user_id);
+      if (!linked) throw new Error('Linked funding source must belong to the same project and user.');
+    }
+  }
+
+  async function localDeleteRows(table, targets) {
+    if (!targets.length) return;
+    const ids = new Set(targets.map((row) => row.id));
+    if (table === 'projects') {
+      for (const child of ['funds', 'expenses', 'dues', 'due_payments', 'budget_revisions']) {
+        const childRows = await localReadTable(child);
+        const childIds = childRows.filter((row) => ids.has(row.project_id)).map((row) => row.id);
+        if (childIds.length > 0) await localStoreRows(child, [], childIds);
+      }
+    } else if (table === 'expenses') {
+      const unlinked = (await localReadTable('dues'))
+        .filter((due) => due.expense_id && ids.has(due.expense_id))
+        .map((due) => ({ ...due, expense_id: null }));
+      if (unlinked.length > 0) await localStoreRows('dues', unlinked);
+    } else if (table === 'funds') {
+      const unlinked = (await localReadTable('dues'))
+        .filter((due) => due.fund_id && ids.has(due.fund_id))
+        .map((due) => ({ ...due, fund_id: null }));
+      if (unlinked.length > 0) await localStoreRows('dues', unlinked);
+    } else if (table === 'dues') {
+      const paymentIds = (await localReadTable('due_payments'))
+        .filter((payment) => ids.has(payment.due_id))
+        .map((payment) => payment.id);
+      if (paymentIds.length > 0) await localStoreRows('due_payments', [], paymentIds);
+    }
+    await localStoreRows(table, [], [...ids]);
+  }
+
+  async function localApiRequest(path, { method = 'GET', body } = {}) {
+    const [rawPath, rawQuery = ''] = String(path).split('?');
+    const match = /^\/rest\/v1\/([a-z_]+)$/.exec(rawPath);
+    const table = match ? match[1] : '';
+    if (!LOCAL_TABLES.includes(table)) {
+      throw new Error('That action is not available in local mode.');
+    }
+    const params = new URLSearchParams(rawQuery);
+    const verb = String(method || 'GET').toUpperCase();
+
+    if (verb === 'GET') {
+      const rows = await localReadTable(table);
+      return localSortRows(rows.filter((row) => localRowMatches(row, params)), params.get('order')).map((row) => ({ ...row }));
+    }
+
+    if (verb === 'POST') {
+      const row = { ...LOCAL_ROW_DEFAULTS[table](), ...(body || {}) };
+      if (!row.id) row.id = newUuid();
+      if (!row.created_at) row.created_at = localTimestamp();
+      if (table === 'projects') await localValidateProject(row, null);
+      else if (table === 'dues') await localValidateDueLinks(row);
+      try {
+        await localStoreRows(table, [row]);
+      } catch (error) {
+        throw localWriteError(error);
+      }
+      return [{ ...row }];
+    }
+
+    if (verb === 'PATCH') {
+      const rows = await localReadTable(table);
+      const targets = rows.filter((row) => localRowMatches(row, params));
+      const updated = [];
+      for (const existing of targets) {
+        const next = { ...existing, ...(body || {}) };
+        if (table === 'projects') await localValidateProject(next, existing.id);
+        else if (table === 'dues') await localValidateDueLinks(next);
+        updated.push(next);
+      }
+      if (updated.length > 0) {
+        try {
+          await localStoreRows(table, updated);
+        } catch (error) {
+          throw localWriteError(error);
+        }
+      }
+      return updated.map((row) => ({ ...row }));
+    }
+
+    if (verb === 'DELETE') {
+      const targets = (await localReadTable(table)).filter((row) => localRowMatches(row, params));
+      if (targets.length > 0) {
+        try {
+          await localDeleteRows(table, targets);
+        } catch (error) {
+          throw localWriteError(error);
+        }
+      }
+      return null;
+    }
+
+    throw new Error('That action is not available in local mode.');
+  }
+
   async function apiRequestRaw(path, { method = 'GET', body, prefer, retry = true } = {}) {
+    if (isLocalMode()) return localApiRequest(path, { method, body });
     const active = await ensureFreshSession();
     if (!active) throw new Error('Please sign in again.');
     const headers = { apikey: config.anonKey, Authorization: `Bearer ${active.access_token}` };
@@ -1294,10 +1670,11 @@
       live: 'Live sync connected',
       polling: 'Auto-sync on',
       offline: 'Offline — retrying sync',
+      local: 'Saved on this device',
       ready: 'Live sync ready',
     };
     el.innerHTML = `<i class="live-dot"></i>${labels[status] || labels.ready}`;
-    el.classList.toggle('is-live', status === 'live' || status === 'polling');
+    el.classList.toggle('is-live', status === 'live' || status === 'polling' || status === 'local');
     el.classList.toggle('is-offline', status === 'offline');
   }
 
@@ -1742,7 +2119,7 @@
           handleSessionLoss(error && error.message);
           return null;
         }
-        if (!navigator.onLine || /network|fetch|failed/i.test((error && error.message) || '')) {
+        if (!isLocalMode() && (!navigator.onLine || /network|fetch|failed/i.test((error && error.message) || ''))) {
           setLiveStatus('offline');
         }
         throw error;
@@ -1852,6 +2229,11 @@
 
   function connectRealtime() {
     if (!live.active || !session || !session.user) return;
+    if (isLocalMode()) {
+      live.usingRealtime = false;
+      setLiveStatus('local');
+      return;
+    }
     if (typeof WebSocket !== 'function' || !config.configured) {
       live.usingRealtime = false;
       setLiveStatus(navigator.onLine === false ? 'offline' : 'polling');
@@ -2008,11 +2390,13 @@
 
   function startLiveSync() {
     if (!session || !session.user) return;
+    const local = isLocalMode();
     stopLiveSync({ keepStatus: true });
     live.active = true;
     live.userId = session.user.id;
     live.reconnectAttempt = 0;
-    setLiveStatus(navigator.onLine === false ? 'offline' : 'polling');
+    if (local) setLiveStatus('local');
+    else setLiveStatus(navigator.onLine === false ? 'offline' : 'polling');
 
     try {
       if (typeof BroadcastChannel === 'function') {
@@ -2038,7 +2422,11 @@
     }, REMINDER_INTERVAL_MS);
 
     refreshNotificationUi();
-    if (navigator.onLine === false) {
+    if (local) {
+      // Local mode has no server to connect to: same-browser tab broadcasts and
+      // the poll above keep tabs in step; reminders still run on a timer.
+      live.usingRealtime = false;
+    } else if (navigator.onLine === false) {
       setLiveStatus('offline');
     } else {
       connectRealtime();
@@ -2213,6 +2601,24 @@
   async function uploadBillFile(file, expenseId) {
     const prepared = await compressBill(file);
     if (!prepared) return null;
+    if (isLocalMode()) {
+      if (!state.project) throw new Error('Choose a project first.');
+      const path = `local/${state.project.id}/${expenseId}/${Date.now()}-${safeFileBase(prepared.name)}.${prepared.ext}`;
+      const type = prepared.type || prepared.blob.type || 'application/octet-stream';
+      try {
+        await localSaveBill({
+          path,
+          blob: prepared.blob,
+          name: prepared.name,
+          type,
+          size: prepared.blob.size,
+          savedAt: Date.now(),
+        });
+      } catch (error) {
+        throw localWriteError(error);
+      }
+      return { path, name: prepared.name, type, size: prepared.blob.size };
+    }
     const active = await ensureFreshSession();
     if (!active) throw new Error('Please sign in again.');
     if (!state.project) throw new Error('Choose a project first.');
@@ -2244,6 +2650,16 @@
   }
 
   async function getBillSignedUrl(path) {
+    if (isLocalMode()) {
+      let stored;
+      try {
+        stored = await localReadBill(path);
+      } catch (error) {
+        throw new Error('Could not load the bill from this device.');
+      }
+      if (!stored || !stored.blob) throw new Error('This bill file is missing from this device.');
+      return URL.createObjectURL(stored.blob);
+    }
     const data = await apiRequest(`/storage/v1/object/sign/bills/${String(path).split('/').map(enc).join('/')}`, {
       method: 'POST',
       body: { expiresIn: 3600 },
@@ -2256,6 +2672,14 @@
 
   async function deleteBillObjects(paths) {
     if (!paths || paths.length === 0) return;
+    if (isLocalMode()) {
+      try {
+        await localDeleteBills(paths);
+      } catch (error) {
+        // Orphaned local bill records are harmless; project data is already removed.
+      }
+      return;
+    }
     try {
       const active = await ensureFreshSession();
       if (!active) return;
@@ -2283,7 +2707,6 @@
     dueFilter: 'All',
     reportRange: 'all',
     payDueId: null,
-    authView: 'form',
     authMode: 'signin',
     projectRequired: false,
     editingProjectId: null,
@@ -2505,17 +2928,23 @@
     $('#topbarProjectName').textContent = name;
 
     const user = session && session.user;
-    const displayName = userDisplayName(user);
-    const email = (user && user.email) || 'Not signed in';
+    const local = isLocalMode();
+    const displayName = local ? 'Local workspace' : userDisplayName(user);
+    const email = local ? 'Saved on this device' : (user && user.email) || 'Not signed in';
     const initials = userInitials(displayName);
 
     $('#sidebarAvatar').textContent = initials;
     $('#sidebarUserName').textContent = displayName;
-    $('#sidebarUserEmail').textContent = user ? email : 'Not signed in';
+    $('#sidebarUserEmail').textContent = email;
     $('#menuAvatar').textContent = initials;
     $('#menuUserName').textContent = displayName;
-    $('#menuUserEmail').textContent = user ? email : 'Not signed in';
+    $('#menuUserEmail').textContent = email;
     $('#profileBtn').textContent = initials;
+
+    const connectBtn = $('#connectCloudBtn');
+    if (connectBtn) connectBtn.hidden = !(local && config.configured);
+    const signOutBtn = $('#signOutBtn');
+    if (signOutBtn) signOutBtn.hidden = local;
 
     const titleEl = $('#sidebarFundingTitle');
     const copyEl = $('#sidebarFundingCopy');
@@ -4611,20 +5040,13 @@
   function focusAuthInput() {
     const auth = $('#authScreen');
     if (!auth || auth.hidden) return;
-    if (ui.authView === 'config') {
-      const urlInput = $('#setupUrl');
-      const keyInput = $('#setupKey');
-      if (!urlInput.value) urlInput.focus();
-      else keyInput.focus();
-      return;
-    }
     const email = $('#authEmail');
     const password = $('#authPassword');
     if (email.value.trim()) password.focus();
     else email.focus();
   }
 
-  function showAuthScreen({ view = 'form', mode, notice, error } = {}) {
+  function showAuthScreen({ mode, notice, error } = {}) {
     const auth = $('#authScreen');
     const confirm = $('#confirmScreen');
     if (confirm) {
@@ -4633,27 +5055,16 @@
     }
     document.body.classList.add('is-auth');
     auth.hidden = false;
+    $('#authFormView').hidden = false;
     if (mode === 'signup' || mode === 'signin') ui.authMode = mode;
-    const showConfig = view === 'config' || !config.configured;
-    ui.authView = showConfig ? 'config' : 'form';
-    $('#authConfigView').hidden = !showConfig;
-    $('#authFormView').hidden = showConfig;
-    if (showConfig) {
-      $('#setupUrl').value = config.url || '';
-      $('#setupKey').value = config.anonKey || '';
-      $('#setupError').hidden = true;
-      $('#setupError').textContent = '';
-      $('#setupBackBtn').hidden = !config.configured;
-    } else {
-      syncAuthMode();
-      if (notice) {
-        $('#authNotice').textContent = notice;
-        $('#authNotice').hidden = false;
-      }
-      if (error) {
-        $('#authError').textContent = error;
-        $('#authError').hidden = false;
-      }
+    syncAuthMode();
+    if (notice) {
+      $('#authNotice').textContent = notice;
+      $('#authNotice').hidden = false;
+    }
+    if (error) {
+      $('#authError').textContent = error;
+      $('#authError').hidden = false;
     }
     ensureCaptchaWidget();
     window.setTimeout(focusAuthInput, 80);
@@ -4690,7 +5101,6 @@
     resetUiForProject();
     renderAll();
     showAuthScreen({
-      view: 'form',
       mode: 'signin',
       notice: message || 'Your session has expired. Please sign in again.',
     });
@@ -4741,6 +5151,30 @@
     startLiveSync();
   }
 
+  // Ask the browser to keep this origin's IndexedDB even when disk space runs
+  // low. Browsers decide silently; a refusal still leaves local data working.
+  function requestPersistentLocalStorage() {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (error) {
+      // ignore
+    }
+  }
+
+  // Opens the workspace without an account. Local mode stores everything in
+  // this browser through localApiRequest() and skips Supabase entirely.
+  async function enterLocalWorkspace({ remember = false } = {}) {
+    stopLiveSync();
+    clearSession(true);
+    requestPersistentLocalStorage();
+    session = createLocalSession();
+    currentUser = session.user;
+    if (remember) writeLocalModePreference(true);
+    await enterApp();
+  }
+
   let resumingStoredSession = false;
 
   // Email confirmation happens in its own tab. Once that tab stores the
@@ -4755,7 +5189,6 @@
     const confirm = $('#confirmScreen');
     if (!auth || auth.hidden) return;
     if (confirm && !confirm.hidden) return;
-    if (ui.authView !== 'form') return;
     if (!loadStoredSession()) return;
     resumingStoredSession = true;
     try {
@@ -4770,44 +5203,9 @@
     }
   }
 
-  function handleAuthConfigSubmit(event) {
-    event.preventDefault();
-    const urlInput = $('#setupUrl');
-    const keyInput = $('#setupKey');
-    const errorEl = $('#setupError');
-    const url = urlInput.value.trim();
-    const key = keyInput.value.trim();
-    errorEl.hidden = true;
-    if (!/^https?:\/\//i.test(url)) {
-      errorEl.textContent = 'Enter a valid Supabase project URL starting with https://';
-      errorEl.hidden = false;
-      urlInput.focus();
-      return;
-    }
-    if (key.length < 20) {
-      errorEl.textContent = 'Paste the complete publishable / anon key from Supabase.';
-      errorEl.hidden = false;
-      keyInput.focus();
-      return;
-    }
-    try {
-      clearSession();
-      saveSupabaseConfig(url, key);
-    } catch (error) {
-      errorEl.textContent = error.message;
-      errorEl.hidden = false;
-      return;
-    }
-    showAuthScreen({ view: 'form', mode: 'signin' });
-    showToast('Supabase connected. Sign in or create an account.');
-  }
-
   async function handleAuthSubmit(event) {
     event.preventDefault();
-    if (!config.configured) {
-      showAuthScreen({ view: 'config' });
-      return;
-    }
+    if (!config.configured) return;
     const submitBtn = $('#authSubmitBtn');
     if (submitBtn.disabled) return;
 
@@ -4884,6 +5282,7 @@
   }
 
   async function handleSignOut() {
+    if (isLocalMode()) return;
     closeProfileMenu();
     stopLiveSync();
     await signOutSession();
@@ -4899,8 +5298,65 @@
         // ignore
       }
     }
-    showAuthScreen({ view: 'form', mode: 'signin', notice: 'You have been signed out.' });
+    showAuthScreen({ mode: 'signin', notice: 'You have been signed out.' });
     showToast('Signed out.');
+  }
+
+  async function handleUseLocalMode() {
+    const button = $('#localModeBtn');
+    if (button) button.disabled = true;
+    try {
+      await enterLocalWorkspace({ remember: true });
+      showToast('Local mode on — data stays in this browser.');
+    } catch (error) {
+      writeLocalModePreference(false);
+      stopLiveSync();
+      clearSession(true);
+      closeAllDialogs();
+      resetWorkspaceState();
+      resetUiForProject();
+      renderAll();
+      showAuthScreen({ mode: 'signin', error: `Could not open local mode: ${errorMessage(error)}` });
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  // Available from local mode on a configured build: leave the local workspace
+  // (its data stays in this browser) and go back to Supabase sign-in.
+  async function handleConnectCloud() {
+    closeProfileMenu();
+    if (!config.configured) return;
+    writeLocalModePreference(false);
+    stopLiveSync();
+    clearSession(true);
+    closeAllDialogs();
+    resetWorkspaceState();
+    resetUiForProject();
+    renderAll();
+    setScreen('overview', { scroll: false, animate: false });
+    if (location.hash !== '#overview') {
+      try {
+        window.history.replaceState(null, '', '#overview');
+      } catch (error) {
+        // ignore
+      }
+    }
+    try {
+      const restored = await restoreSession();
+      if (restored) {
+        await enterApp();
+        showToast(`Welcome back, ${firstNameOf(session.user)}.`);
+        return;
+      }
+    } catch (error) {
+      // Fall through to the sign-in screen.
+    }
+    showAuthScreen({
+      mode: 'signin',
+      notice: 'Sign in to sync across devices. Your local workspace stays saved on this device.',
+    });
+    showToast('Switched to Supabase sign-in.');
   }
 
   /* ───────────────────────── Projects ───────────────────────── */
@@ -5784,11 +6240,14 @@
 
   async function loadBillIntoPreview(expense, token) {
     const preview = $('#billPreview');
+    let localObjectUrl = '';
     try {
       const signedUrl = await getBillSignedUrl(expense.billPath);
+      if (isLocalMode()) localObjectUrl = signedUrl;
       const response = await fetch(signedUrl);
       if (!response.ok) throw await parseApiError(response);
       const blob = await response.blob();
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
       if (token !== billPreview.token) return;
       if (!blob || blob.size === 0) throw new Error('The bill file is empty.');
 
@@ -5809,6 +6268,7 @@
         preview.innerHTML = `<div class="bill-empty"><span class="soft-icon soft-icon-green">${icon('file')}</span><strong>${escapeHtml(billPreview.name)}</strong><span>Preview is not available for this file type — use Download.</span></div>`;
       }
     } catch (error) {
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
       if (token !== billPreview.token || !preview) return;
       preview.innerHTML = `<div class="bill-empty"><span class="soft-icon soft-icon-orange">${icon('alert')}</span><strong>Could not load bill</strong><span>${escapeHtml(errorMessage(error))}</span></div>`;
     }
@@ -7189,11 +7649,9 @@
     });
 
     // Auth screen
-    $('#authConfigForm').addEventListener('submit', handleAuthConfigSubmit);
-    $('#setupBackBtn').addEventListener('click', () => {
-      showAuthScreen({ view: 'form', mode: ui.authMode === 'signup' ? 'signup' : 'signin' });
-    });
     $('#authForm').addEventListener('submit', handleAuthSubmit);
+    $('#localModeBtn').addEventListener('click', handleUseLocalMode);
+    $('#connectCloudBtn').addEventListener('click', handleConnectCloud);
     $$('#authFormView [data-auth-tab]').forEach((button) => {
       button.addEventListener('click', () => {
         if (ui.authMode === button.dataset.authTab) return;
@@ -7562,13 +8020,13 @@
     });
     window.addEventListener('online', () => {
       refreshNotificationUi();
-      if (!live.active) return;
+      if (!live.active || isLocalMode()) return;
       setLiveStatus(live.usingRealtime ? 'live' : 'polling');
       if (!live.socket) connectRealtime();
       refreshFromServer({ reason: 'online' }).catch(() => {});
     });
     window.addEventListener('offline', () => {
-      if (live.active) setLiveStatus('offline');
+      if (live.active && !isLocalMode()) setLiveStatus('offline');
     });
 
     $('#exportCsv').addEventListener('click', exportReportCsv);
@@ -7614,13 +8072,16 @@
 
   async function bootstrap() {
     config = readSupabaseConfig();
-    if (!config.configured) {
-      showAuthScreen({ view: 'config' });
-      return false;
+    // Blank config.js (the open-source build) opens straight into local mode.
+    // A configured build (the website) signs in with Supabase, unless this
+    // browser previously chose to keep working locally.
+    if (!config.configured || readLocalModePreference()) {
+      await enterLocalWorkspace();
+      return true;
     }
     const restored = await restoreSession();
     if (!restored) {
-      showAuthScreen({ view: 'form', mode: 'signin' });
+      showAuthScreen({ mode: 'signin' });
       return false;
     }
     await enterApp();
@@ -7629,7 +8090,7 @@
 
   async function startApp() {
     const splashDone = new Promise((resolve) => playSplash({ onReveal: resolve }));
-    const callback = readAuthCallback();
+    const callback = config.configured ? readAuthCallback() : null;
     if (callback) {
       let outcome;
       try {
@@ -7650,8 +8111,14 @@
       clearSession();
       closeAllDialogs();
       resetWorkspaceState();
+      resetUiForProject();
       renderAll();
-      showAuthScreen({ view: 'form', mode: 'signin', error: errorMessage(error) });
+      if (config.configured) {
+        showAuthScreen({ mode: 'signin', error: errorMessage(error) });
+      } else {
+        hideAuthScreen();
+        showToast(`Could not open your local workspace: ${errorMessage(error)}`);
+      }
     }
     await splashDone;
     if (authenticated) {

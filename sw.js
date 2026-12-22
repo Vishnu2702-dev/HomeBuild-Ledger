@@ -1,5 +1,5 @@
 /* HomeBuild Ledger — offline-first service worker (no build step). */
-const CACHE_NAME = 'homebuild-ledger-v11';
+const CACHE_NAME = 'homebuild-ledger-v14';
 const APP_SHELL = [
   './',
   './index.html',

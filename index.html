@@ -94,6 +94,7 @@
     <symbol id="i-bell-ring" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4M2 8a8 8 0 0 1 2-5M22 8a8 8 0 0 0-2-5"/></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H7a5 5 0 0 1-.9-9.9A6 6 0 0 1 17.7 7.4 5.5 5.5 0 0 1 17.5 19Z"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -196,6 +197,7 @@
                 <span class="theme-switch" aria-hidden="true"></span>
               </button>
               <p class="profile-menu-note" id="liveSyncStatus"><i class="live-dot"></i>Live sync ready</p>
+              <button id="connectCloudBtn" type="button" hidden><svg class="icon"><use href="#i-cloud"/></svg>Connect Supabase</button>
               <button id="resetProjectBtn" type="button" class="is-danger"><svg class="icon"><use href="#i-refresh"/></svg>Reset project data</button>
               <button id="signOutBtn" type="button"><svg class="icon"><use href="#i-logout"/></svg>Sign out</button>
             </div>
@@ -1228,35 +1230,6 @@
 
       <main class="auth-panel">
         <div class="auth-card">
-          <div id="authConfigView" hidden>
-            <p class="eyebrow">Backend setup</p>
-            <h2>Connect Supabase</h2>
-            <p class="auth-copy">Add your Supabase project URL and publishable key to switch on accounts and cloud sync.</p>
-            <form id="authConfigForm" novalidate>
-              <label class="field">
-                <span>Project URL</span>
-                <input id="setupUrl" type="url" inputmode="url" placeholder="https://your-project.supabase.co" autocomplete="off" spellcheck="false" required>
-              </label>
-              <label class="field">
-                <span>Publishable key (or legacy anon key)</span>
-                <input id="setupKey" type="text" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false" required>
-              </label>
-              <p class="auth-error" id="setupError" hidden></p>
-              <button type="submit" class="btn btn-primary btn-block" id="setupSubmitBtn">Save &amp; continue</button>
-            </form>
-            <details class="setup-steps">
-              <summary>First-time Supabase setup</summary>
-              <ol>
-                <li>Create a project at supabase.com.</li>
-                <li>Open the SQL editor and run <a href="supabase/schema.sql" target="_blank" rel="noopener"><code>supabase/schema.sql</code></a> — it creates the tables, secure row-level policies and the private <code>bills</code> storage bucket.</li>
-                <li>In Project Settings → API Keys, copy the project URL and publishable key into this form.</li>
-                <li>In Authentication → Providers, keep Email enabled. Turn off “Confirm email” for instant sign-in, or keep it on and use the email link — it opens a confirmation page that asks you to close that tab and go back to the app.</li>
-                <li>If Confirm email is on, add this app’s URL to Authentication → URL Configuration → Redirect URLs so the confirmation link can return here.</li>
-              </ol>
-            </details>
-            <button type="button" class="auth-config-link" id="setupBackBtn" hidden>← Back to sign in</button>
-          </div>
-
           <div id="authFormView" hidden>
             <div class="auth-tabs" role="tablist" aria-label="Account access">
               <button type="button" role="tab" data-auth-tab="signin" class="is-active" aria-selected="true">Sign in</button>
@@ -1283,6 +1256,11 @@
               <button type="submit" class="btn btn-primary btn-block btn-large" id="authSubmitBtn">Sign in</button>
             </form>
             <p class="auth-switch" id="authSwitchCopy">New to HomeBuild Ledger? <button type="button" id="authSwitchLink">Create an account</button></p>
+            <div class="auth-local">
+              <p class="auth-local-divider"><span>or</span></p>
+              <button type="button" class="btn btn-light btn-block" id="localModeBtn">Use locally on this device</button>
+              <p class="auth-local-note">No account needed. Projects and bills stay in this browser only.</p>
+            </div>
           </div>
         </div>
       </main>
