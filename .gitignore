@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Environment and local overrides
+.env
+.env.*
+!.env.example
+*.local
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test and coverage output
+coverage/
+test-results/
+playwright-report/
+
+# Internal working notes (keep out of the public repository)
+Prompts.docx

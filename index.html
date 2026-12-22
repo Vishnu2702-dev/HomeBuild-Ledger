@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="HomeBuild Ledger — a mobile-first construction finance tracker for homeowners.">
+  <meta name="theme-color" content="#153f33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HomeBuild">
+  <title>HomeBuild Ledger — Construction finance, simplified</title>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('homebuild-ledger-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="has-splash">
+  <!-- App open / brand loading screen -->
+  <div class="splash is-active" id="splash" role="status" aria-live="polite" aria-label="HomeBuild Ledger is loading">
+    <div class="splash-panel">
+      <span class="splash-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg>
+      </span>
+      <p class="splash-name">HomeBuild <em>Ledger</em></p>
+      <p class="splash-slogan">A Personal Finance &amp; Construction Expense Tracker Built for Homeowners</p>
+      <div class="splash-slider" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#mainContent">Skip to content</a>
+
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 6h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-arrow-down-left" viewBox="0 0 24 24"><path d="M17 7 7 17M17 17H7V7"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5zM19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7zM5 14l.6 1.9L7.5 16l-1.9.6L5 18.5l-.6-1.9L2.5 16l1.9-.6z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m14 4 6 6-3 3-6-6zM11 7 4 14l3 3 7-7M8 17l-3 3"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3z"/><path d="M6 18v2M18 18v2"/></symbol>
+    <symbol id="i-file-check" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 14l2 2 4-4"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+    <symbol id="i-helmet" viewBox="0 0 24 24"><path d="M4 15a8 8 0 0 1 16 0v2H4z"/><path d="M9 7v8M15 7v8M2 17h20"/></symbol>
+    <symbol id="i-bank" viewBox="0 0 24 24"><path d="m3 9 9-6 9 6M4 21h16M6 9v9M10 9v9M14 9v9M18 9v9"/></symbol>
+    <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M19 9c1 1 2 2.5 2 4.5 0 1.5-.6 2.9-1.7 4l-.3 3h-3l-.5-1.5A8.5 8.5 0 0 1 8 19l-.5 1.5h-3l-.3-3A6 6 0 0 1 3 13.5C3 10 6 7 10 7h6c1.2 0 2.2.7 3 2Z"/><path d="M9 12h.01M16 5.5V3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4M12 6v8M9 11l3 3 3-3"/></symbol>
+    <symbol id="i-credit-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-bell-ring" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4M2 8a8 8 0 0 1 2-5M22 8a8 8 0 0 0-2-5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" data-nav="overview" aria-label="HomeBuild Ledger home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg>
+        </span>
+        <span class="brand-type">HomeBuild <em>Ledger</em></span>
+      </a>
+
+      <button class="project-switcher" type="button" id="projectSwitcherBtn" aria-label="Switch or create a project">
+        <span class="project-monogram" id="sidebarProjectMonogram">HB</span>
+        <span class="project-switcher-copy">
+          <strong id="sidebarProjectName">No project yet</strong>
+          <small id="sidebarProjectMeta">Create a project to begin</small>
+        </span>
+        <span class="project-switcher-icon" aria-hidden="true" title="Switch project"><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+      </button>
+
+      <p class="nav-label">Workspace</p>
+      <nav class="sidebar-nav" aria-label="Primary navigation">
+        <button class="nav-link is-active" data-nav="overview">
+          <svg class="icon"><use href="#i-home"/></svg><span>Overview</span>
+        </button>
+        <button class="nav-link" data-nav="expenses">
+          <svg class="icon"><use href="#i-receipt"/></svg><span>Expenses</span>
+        </button>
+        <button class="nav-link" data-nav="dues">
+          <svg class="icon"><use href="#i-calendar"/></svg><span>Dues &amp; reminders</span>
+          <span class="nav-badge" id="sidebarDueBadge" hidden>0</span>
+        </button>
+        <button class="nav-link" data-nav="funding">
+          <svg class="icon"><use href="#i-wallet"/></svg><span>Funding &amp; loans</span>
+        </button>
+        <button class="nav-link" data-nav="reports">
+          <svg class="icon"><use href="#i-chart"/></svg><span>Reports</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-tranche-card" id="sidebarFundingCard">
+        <div class="tranche-card-top">
+          <span class="mini-icon"><svg class="icon"><use href="#i-wallet"/></svg></span>
+          <span class="status-dot-label"><i></i> Funding</span>
+        </div>
+        <strong id="sidebarFundingTitle">No funding yet</strong>
+        <p id="sidebarFundingCopy">Add a loan, family support or savings to track what is available.</p>
+        <div class="tranche-mini-progress"><span id="sidebarFundingBar" style="width:0%"></span></div>
+        <button class="sidebar-card-link" data-nav="funding">Open funding <svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
+      </div>
+
+      <div class="sidebar-profile">
+        <span class="avatar avatar-small" id="sidebarAvatar">H</span>
+        <span class="sidebar-profile-copy">
+          <strong id="sidebarUserName">Homeowner</strong>
+          <small id="sidebarUserEmail">Not signed in</small>
+        </span>
+        <button class="icon-btn icon-btn-quiet" id="sidebarProfileBtn" aria-label="Open profile menu" aria-expanded="false">
+          <svg class="icon"><use href="#i-chevron-up"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <a class="mobile-brand" href="#overview" data-nav="overview" aria-label="HomeBuild Ledger home">
+          <span class="brand-mark brand-mark-small" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg>
+          </span>
+          <span class="brand-type">HomeBuild <em>Ledger</em></span>
+        </a>
+        <button class="topbar-context" type="button" id="topbarProjectBtn" aria-label="Switch or create a project">
+          <span id="topbarProjectName">No project yet</span>
+          <strong id="topbarPageTitle">Overview</strong>
+        </button>
+        <div class="topbar-actions">
+          <button class="icon-btn notification-btn" id="bellBtn" aria-label="View payment reminders">
+            <svg class="icon"><use href="#i-bell"/></svg>
+            <span class="notification-dot" id="bellBadge" hidden>0</span>
+          </button>
+          <button class="btn btn-primary topbar-add" data-open-expense>
+            <svg class="icon"><use href="#i-plus"/></svg><span>Add expense</span>
+          </button>
+          <div class="profile-wrap">
+            <button class="avatar avatar-button" id="profileBtn" aria-label="Open profile menu" aria-expanded="false">H</button>
+            <div class="profile-menu" id="profileMenu" hidden>
+              <div class="profile-menu-head">
+                <span class="avatar" id="menuAvatar">H</span>
+                <div><strong id="menuUserName">Homeowner</strong><small id="menuUserEmail">Not signed in</small></div>
+              </div>
+              <button id="projectsMenuBtn" type="button"><svg class="icon"><use href="#i-folder"/></svg>Projects</button>
+              <button id="installAppBtn" type="button"><svg class="icon"><use href="#i-install"/></svg>Install app</button>
+              <button id="enableNotificationsBtn" type="button"><svg class="icon"><use href="#i-bell-ring"/></svg><span id="notificationsBtnLabel">Enable notifications</span></button>
+              <button id="themeToggleBtn" class="theme-toggle" type="button" role="switch" aria-checked="false">
+                <svg class="icon icon-moon"><use href="#i-moon"/></svg>
+                <svg class="icon icon-sun"><use href="#i-sun"/></svg>
+                <span class="theme-toggle-label">Dark mode</span>
+                <span class="theme-switch" aria-hidden="true"></span>
+              </button>
+              <p class="profile-menu-note" id="liveSyncStatus"><i class="live-dot"></i>Live sync ready</p>
+              <button id="resetProjectBtn" type="button" class="is-danger"><svg class="icon"><use href="#i-refresh"/></svg>Reset project data</button>
+              <button id="signOutBtn" type="button"><svg class="icon"><use href="#i-logout"/></svg>Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="mainContent" tabindex="-1">
+        <!-- ───────────────────────── OVERVIEW ───────────────────────── -->
+        <section class="screen is-active" data-screen="overview" aria-labelledby="overviewHeading">
+          <div class="screen-head">
+            <div>
+              <p class="eyebrow" id="overviewDate">—</p>
+              <h1 class="display" id="overviewHeading">Welcome.</h1>
+              <p class="screen-sub">Here’s the financial pulse of <strong id="overviewProjectName">your project</strong> today.</p>
+            </div>
+            <div class="screen-head-actions">
+              <button class="btn btn-light" data-nav="reports">
+                <svg class="icon"><use href="#i-chart"/></svg><span>Open report</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-grid">
+            <article class="budget-hero">
+              <div class="hero-top">
+                <span class="hero-eyebrow">Project budget</span>
+                <span class="status-pill" id="projectHealth"><i></i>On track</span>
+              </div>
+              <div class="hero-main">
+                <p class="hero-label">Spent so far</p>
+                <div class="hero-value" id="heroSpent">₹0</div>
+                <p class="hero-sub">of <strong id="heroBudget">₹0</strong> estimated project budget</p>
+              </div>
+              <div class="progress-group">
+                <div class="progress-meta">
+                  <span>Budget used</span>
+                  <strong id="budgetProgressLabel">0%</strong>
+                </div>
+                <div class="progress-track progress-track-hero" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="budgetProgressTrack">
+                  <span id="budgetProgress" style="width:0%"></span>
+                </div>
+                <div class="hero-footer">
+                  <div><span>Remaining</span><strong id="heroRemaining">₹0</strong></div>
+                  <div><span>Unpaid dues</span><strong id="heroDues">₹0</strong></div>
+                  <div><span>Liquid cash</span><strong id="heroCash">₹0</strong></div>
+                </div>
+              </div>
+              <svg class="hero-art" viewBox="0 0 280 230" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="1.2">
+                  <path d="M22 208h236M48 208V88l88-56 88 56v120"/>
+                  <path d="M96 208v-62h80v62M136 208v-34M48 88h176"/>
+                  <path d="M76 112h26M172 112h26M76 136h26M172 136h26" stroke-dasharray="4 5"/>
+                  <path d="M28 68V34h34M252 68V34h-34" stroke-dasharray="2 6"/>
+                </g>
+                <circle cx="222" cy="160" r="22" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 4"/>
+                <circle cx="222" cy="160" r="6" fill="currentColor"/>
+              </svg>
+            </article>
+
+            <article class="cash-card card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Cash position</p>
+                  <h2 class="card-title">After upcoming dues</h2>
+                </div>
+                <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-wallet"/></svg></span>
+              </div>
+              <div class="cash-value" id="netCash">₹0</div>
+              <p class="cash-sub" id="cashAfterDuesSub">Net buffer after open commitments</p>
+              <div class="cash-split">
+                <div><span>Liquid cash</span><strong id="cashLiquid">₹0</strong></div>
+                <div><span>Unpaid dues</span><strong class="tone-warn" id="cashDues">₹0</strong></div>
+              </div>
+              <div class="cash-bar" aria-hidden="true"><span id="cashBarSpend" style="width:0%"></span></div>
+              <div class="cash-bar-legend"><span>Paid out</span><span>Still available</span></div>
+              <div class="cash-foot">
+                <span><svg class="icon"><use href="#i-shield"/></svg>Covered by received funds</span>
+                <button class="text-link" data-nav="dues">Review dues <svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
+              </div>
+            </article>
+          </div>
+
+          <div class="stat-grid">
+            <article class="stat-card">
+              <div class="stat-top"><span>Loan disbursed</span><span class="stat-icon tone-green"><svg class="icon"><use href="#i-bank"/></svg></span></div>
+              <strong class="stat-value" id="statDisbursed">₹0</strong>
+              <span class="stat-note" id="statDisbursedNote">No loan funding added yet</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Pending disbursement</span><span class="stat-icon tone-orange"><svg class="icon"><use href="#i-layers"/></svg></span></div>
+              <strong class="stat-value" id="statPending">₹0</strong>
+              <span class="stat-note" id="statPendingNote">No pending release</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Unpaid dues</span><span class="stat-icon tone-rust"><svg class="icon"><use href="#i-calendar"/></svg></span></div>
+              <strong class="stat-value" id="statDues">₹0</strong>
+              <span class="stat-note" id="statDuesNote">0 open commitments</span>
+            </article>
+            <article class="stat-card stat-card-accent">
+              <div class="stat-top"><span>Due in next 7 days</span><span class="stat-icon tone-dark"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+              <strong class="stat-value" id="statNext7">₹0</strong>
+              <span class="stat-note" id="statNext7Note">Nothing due this week</span>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <article class="card stage-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Stage-wise spend</p>
+                  <h2 class="card-title">Where the money is going</h2>
+                </div>
+                <button class="icon-btn" data-nav="reports" aria-label="View stage report"><svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
+              </div>
+              <div class="stage-list" id="stageList"></div>
+              <div class="card-footnote" id="stageFootnote"></div>
+            </article>
+
+            <article class="card upcoming-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Next 30 days</p>
+                  <h2 class="card-title">Upcoming payments</h2>
+                </div>
+                <button class="text-link" data-nav="dues">View all</button>
+              </div>
+              <div class="due-summary">
+                <div><span>Total due</span><strong id="next30Total">₹0</strong></div>
+                <span class="count-pill" id="next30Count">0 items</span>
+              </div>
+              <div class="due-mini-list" id="overviewDues"></div>
+            </article>
+          </div>
+
+          <div class="content-grid content-grid-even">
+            <article class="card recent-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Latest activity</p>
+                  <h2 class="card-title">Recent expenses</h2>
+                </div>
+                <button class="text-link" data-nav="expenses">All expenses <svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
+              </div>
+              <div class="expense-list" id="recentExpenses"></div>
+            </article>
+
+            <article class="card funding-snapshot-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Funding health</p>
+                  <h2 class="card-title">Loans at a glance</h2>
+                </div>
+                <span class="soft-icon soft-icon-lime"><svg class="icon"><use href="#i-bank"/></svg></span>
+              </div>
+              <div class="funding-snapshot-list" id="fundingSnapshot"></div>
+              <div class="snapshot-tranche">
+                <div class="snapshot-tranche-top"><span>Overall disbursement</span><strong id="snapshotDisbursedPct">0%</strong></div>
+                <div class="progress-track"><span id="snapshotDisbursedBar" style="width:0%"></span></div>
+                <p id="snapshotTrancheNote">Add funding sources to see how much is still to be received.</p>
+              </div>
+              <button class="btn btn-soft btn-block" data-nav="funding">Open funding manager <svg class="icon"><use href="#i-arrow-up-right"/></svg></button>
+            </article>
+          </div>
+        </section>
+
+        <!-- ───────────────────────── EXPENSES ───────────────────────── -->
+        <section class="screen" data-screen="expenses" aria-labelledby="expensesHeading">
+          <div class="screen-head">
+            <div>
+              <p class="eyebrow">Money out</p>
+              <h1 class="display" id="expensesHeading">Every rupee, accounted for.</h1>
+              <p class="screen-sub">Log site purchases, labour payouts and contractor bills in seconds.</p>
+            </div>
+            <div class="screen-head-actions">
+              <button class="btn btn-primary" data-open-expense>
+                <svg class="icon"><use href="#i-plus"/></svg><span>Add expense</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mini-stat-grid">
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-green"><svg class="icon"><use href="#i-receipt"/></svg></span>
+              <div><span>This month</span><strong id="expenseMonthTotal">₹0</strong><small id="expenseMonthCount">0 entries</small></div>
+            </article>
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-orange"><svg class="icon"><use href="#i-credit-card"/></svg></span>
+              <div><span>On credit</span><strong id="expenseCreditTotal">₹0</strong><small id="expenseCreditCount">Nothing on credit</small></div>
+            </article>
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-rust"><svg class="icon"><use href="#i-package"/></svg></span>
+              <div><span>Top category</span><strong id="expenseTopCategory">—</strong><small id="expenseTopCategoryAmount">No expenses yet</small></div>
+            </article>
+          </div>
+
+          <article class="card expenses-card">
+            <div class="expense-toolbar">
+              <label class="search-field">
+                <svg class="icon"><use href="#i-search"/></svg>
+                <input type="search" id="expenseSearch" placeholder="Search item, vendor or note" autocomplete="off">
+              </label>
+              <label class="select-field select-field-compact">
+                <span class="sr-only">Filter by stage</span>
+                <select id="expenseStageFilter"></select>
+                <svg class="icon"><use href="#i-chevron-down"/></svg>
+              </label>
+            </div>
+            <div class="filter-chips" id="expenseFilters" aria-label="Filter expenses by category">
+              <button class="filter-chip is-active" data-expense-filter="All">All</button>
+              <button class="filter-chip" data-expense-filter="Materials">Materials</button>
+              <button class="filter-chip" data-expense-filter="Labour">Labour</button>
+              <button class="filter-chip" data-expense-filter="Contractor">Contractor</button>
+              <button class="filter-chip" data-expense-filter="Approvals">Approvals</button>
+              <button class="filter-chip" data-expense-filter="Loan EMI">Loan EMI</button>
+              <button class="filter-chip" data-expense-filter="Other">Other</button>
+            </div>
+            <div class="list-meta">
+              <span id="expenseResultsCount">Showing 0 entries</span>
+              <span class="list-meta-note"><svg class="icon"><use href="#i-camera"/></svg> Tap an entry to view or download its bill</span>
+            </div>
+            <div class="expense-list expense-list-full" id="expenseList"></div>
+            <div class="empty-state" id="expenseEmpty" hidden>
+              <span class="empty-icon"><svg class="icon"><use href="#i-receipt"/></svg></span>
+              <h3 id="expenseEmptyTitle">No matching expenses</h3>
+              <p id="expenseEmptyCopy">Try another search or clear the category filter.</p>
+              <button class="btn btn-light" id="clearExpenseFilters">Clear filters</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ───────────────────────── DUES ───────────────────────── -->
+        <section class="screen" data-screen="dues" aria-labelledby="duesHeading">
+          <div class="screen-head">
+            <div>
+              <p class="eyebrow">Payables &amp; reminders</p>
+              <h1 class="display" id="duesHeading">Stay ahead of every payment.</h1>
+              <p class="screen-sub">EMIs, contractor milestones and supplier credit — one timeline.</p>
+            </div>
+            <div class="screen-head-actions">
+              <button class="btn btn-primary" data-open-due>
+                <svg class="icon"><use href="#i-plus"/></svg><span>Add due</span>
+              </button>
+            </div>
+          </div>
+
+          <article class="dues-hero">
+            <div class="dues-hero-copy">
+              <span class="hero-eyebrow">Open commitments</span>
+              <div class="dues-hero-total" id="dueOpenTotal">₹0</div>
+              <p id="dueOpenCount">No open payments</p>
+              <div class="dues-hero-stats">
+                <div><span>Due this week</span><strong id="dueWeekTotal">₹0</strong></div>
+                <div><span>Overdue</span><strong id="dueOverdueTotal">₹0</strong></div>
+                <div><span>Next 30 days</span><strong id="dueMonthTotal">₹0</strong></div>
+              </div>
+            </div>
+            <div class="dues-next-card">
+              <div class="dues-next-head"><span class="status-dot-label"><i></i> Next up</span><svg class="icon"><use href="#i-clock"/></svg></div>
+              <strong id="dueNextTitle">Nothing scheduled</strong>
+              <span id="dueNextMeta">Add a due date to build your reminder timeline</span>
+              <div class="dues-next-amount" id="dueNextAmount">₹0</div>
+              <button class="btn btn-lime btn-block" id="payNextDueBtn" hidden>Mark next payment paid</button>
+            </div>
+          </article>
+
+          <div class="section-toolbar">
+            <div class="filter-chips" id="dueFilters" aria-label="Filter dues by type">
+              <button class="filter-chip is-active" data-due-filter="All">All</button>
+              <button class="filter-chip" data-due-filter="emi">Loan EMI</button>
+              <button class="filter-chip" data-due-filter="contractor">Contractor</button>
+              <button class="filter-chip" data-due-filter="supplier">Supplier</button>
+              <button class="filter-chip" data-due-filter="credit">On credit</button>
+            </div>
+            <span class="list-meta-note" id="dueResultsCount">0 open items</span>
+          </div>
+
+          <article class="card dues-list-card">
+            <div class="due-groups" id="dueList"></div>
+            <div class="empty-state" id="dueEmpty" hidden>
+              <span class="empty-icon"><svg class="icon"><use href="#i-check"/></svg></span>
+              <h3>Nothing due here</h3>
+              <p>You’re all caught up for this filter.</p>
+            </div>
+          </article>
+
+          <article class="card vendor-ledger-card" id="vendorLedgerCard">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Payables by payee</p>
+                <h2 class="card-title">Vendor ledger</h2>
+              </div>
+              <span class="chip chip-soft" id="vendorLedgerCount">0 vendors</span>
+            </div>
+            <p class="micro-copy vendor-ledger-note" id="vendorLedgerNote">Billed, paid and outstanding balances by vendor — open a vendor for the full history.</p>
+            <div class="vendor-ledger-list" id="vendorLedgerList"></div>
+          </article>
+
+          <article class="card due-history-card" id="dueHistoryCard" hidden>
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Settled &amp; partial</p>
+                <h2 class="card-title">Payment history</h2>
+              </div>
+              <span class="chip chip-soft" id="dueHistoryCount">0 paid</span>
+            </div>
+            <div class="due-history-list" id="dueHistoryList"></div>
+          </article>
+
+          <div class="reminder-strip">
+            <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-bell"/></svg></span>
+            <div><strong>Reminder cadence</strong><span>3 days before · 1 day before · on the due date</span></div>
+            <span class="chip chip-soft">In-app alerts on</span>
+          </div>
+        </section>
+
+        <!-- ───────────────────────── FUNDING ───────────────────────── -->
+        <section class="screen" data-screen="funding" aria-labelledby="fundingHeading">
+          <div class="screen-head">
+            <div>
+              <p class="eyebrow">Funding &amp; loans</p>
+              <h1 class="display" id="fundingHeading">Every source, one clear picture.</h1>
+              <p class="screen-sub">Track sanctioned loans, received tranches, family support and your own savings.</p>
+            </div>
+            <div class="screen-head-actions">
+              <button class="btn btn-primary" data-open-funding>
+                <svg class="icon"><use href="#i-plus"/></svg><span>Add funding</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mini-stat-grid mini-stat-grid-4">
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-green"><svg class="icon"><use href="#i-bank"/></svg></span>
+              <div><span>Loan sanctioned</span><strong id="fundSanctioned">₹0</strong><small>No lenders yet</small></div>
+            </article>
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-lime"><svg class="icon"><use href="#i-arrow-down-left"/></svg></span>
+              <div><span>Funds received</span><strong id="fundReceived">₹0</strong><small>All sources</small></div>
+            </article>
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-orange"><svg class="icon"><use href="#i-layers"/></svg></span>
+              <div><span>Still to claim</span><strong id="fundPending">₹0</strong><small>Nothing pending</small></div>
+            </article>
+            <article class="mini-stat">
+              <span class="mini-stat-icon tone-rust"><svg class="icon"><use href="#i-piggy"/></svg></span>
+              <div><span>Own funds in</span><strong id="fundOwn">₹0</strong><small>Savings + family</small></div>
+            </article>
+          </div>
+
+          <article class="card funding-mix-card">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Funding mix</p>
+                <h2 class="card-title">Where the project money comes from</h2>
+              </div>
+              <span class="chip chip-soft" id="fundingMixCount">0 sources</span>
+            </div>
+            <div class="funding-mix-bar" id="fundingMixBar" aria-label="Funding mix by source"></div>
+            <div class="funding-mix-legend" id="fundingMixLegend"></div>
+          </article>
+
+          <div class="section-title-row">
+            <div><p class="eyebrow">Active sources</p><h2 class="section-title">Loans &amp; capital</h2></div>
+            <span class="list-meta-note">Approval, receipt and next-due dates included</span>
+          </div>
+          <div class="funding-card-grid" id="fundingCards"></div>
+        </section>
+
+        <!-- ───────────────────────── REPORTS ───────────────────────── -->
+        <section class="screen" data-screen="reports" aria-labelledby="reportsHeading">
+          <div class="print-masthead" aria-hidden="true">
+            <div class="print-masthead-brand">
+              <span class="print-masthead-mark"><svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg></span>
+              <span class="print-masthead-name">HomeBuild <em>Ledger</em></span>
+            </div>
+            <div class="print-masthead-meta">
+              <strong id="printProjectName">Your project</strong>
+              <span id="printMetaLine">Prepared report</span>
+            </div>
+          </div>
+          <div class="screen-head">
+            <div>
+              <p class="eyebrow">Reports &amp; sharing</p>
+              <h1 class="display" id="reportsHeading">Numbers ready when you need them.</h1>
+              <p class="screen-sub">A clean summary for co-borrowers, your accountant or the bank.</p>
+            </div>
+            <div class="screen-head-actions report-actions">
+              <button class="btn btn-primary" id="downloadPdfReport">
+                <svg class="icon"><use href="#i-download"/></svg><span>Download PDF</span>
+              </button>
+              <button class="btn btn-light" id="sharePdfReport">
+                <svg class="icon"><use href="#i-share"/></svg><span>Share PDF</span>
+              </button>
+              <button class="btn btn-light" id="exportCsv">
+                <svg class="icon"><use href="#i-download"/></svg><span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="report-toolbar">
+            <div>
+              <span class="toolbar-label">Include expenses from</span>
+              <div class="filter-chips" id="reportRanges" aria-label="Report date range">
+                <button class="filter-chip is-active" data-report-range="all">Project to date</button>
+                <button class="filter-chip" data-report-range="30">Last 30 days</button>
+                <button class="filter-chip" data-report-range="month">This month</button>
+              </div>
+            </div>
+            <span class="report-period-chip" id="reportPeriodLabel">Project to date</span>
+          </div>
+
+          <div class="report-overview-grid">
+            <article class="report-hero">
+              <div class="report-hero-top">
+                <div>
+                  <span class="hero-eyebrow">Total spend</span>
+                  <div class="report-total" id="reportTotal">₹0</div>
+                  <p id="reportRangeSub">Across the full project to date</p>
+                </div>
+                <span class="report-hero-mark"><svg class="icon"><use href="#i-chart"/></svg></span>
+              </div>
+              <div class="report-hero-stats">
+                <div><span>Transactions</span><strong id="reportCount">0</strong></div>
+                <div><span>Average ticket</span><strong id="reportAvg">₹0</strong></div>
+                <div><span>Budget utilised</span><strong id="reportBudgetUsed">0%</strong></div>
+              </div>
+            </article>
+
+            <article class="card donut-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">By category</p>
+                  <h2 class="card-title">Spend mix</h2>
+                </div>
+              </div>
+              <div class="donut-layout">
+                <div class="donut" id="categoryDonut" role="img" aria-label="Spend by category">
+                  <div class="donut-hole"><span>Total</span><strong id="donutTotal">₹0</strong></div>
+                </div>
+                <div class="donut-legend" id="categoryLegend"></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="report-grid">
+            <article class="card stage-report-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Budget vs actual</p>
+                  <h2 class="card-title">Stage-wise performance</h2>
+                </div>
+                <span class="chip chip-soft">Project-to-date</span>
+              </div>
+              <div class="stage-report-table">
+                <div class="stage-report-head"><span>Stage</span><span>Budget</span><span>Spent</span><span>Status</span></div>
+                <div id="stageReportRows"></div>
+              </div>
+            </article>
+
+            <article class="card trend-card">
+              <div class="card-head">
+                <div>
+                  <p class="eyebrow">Last 6 months</p>
+                  <h2 class="card-title">Monthly spend</h2>
+                </div>
+              </div>
+              <div class="trend-chart" id="trendChart"></div>
+              <div class="trend-foot">
+                <span><i class="legend-dot legend-dot-lime"></i>Current month</span>
+                <span><i class="legend-dot legend-dot-green"></i>Previous months</span>
+              </div>
+            </article>
+          </div>
+
+          <article class="card budget-history-card" id="budgetHistoryCard">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">Original vs revised</p>
+                <h2 class="card-title">Budget revisions</h2>
+              </div>
+              <span class="chip chip-soft" id="budgetRevisionCount">No revisions</span>
+            </div>
+            <div class="budget-history-summary">
+              <div><span>Original budget</span><strong id="budgetOriginal">₹0</strong></div>
+              <span class="budget-history-arrow" aria-hidden="true">→</span>
+              <div><span>Current budget</span><strong id="budgetCurrent">₹0</strong></div>
+              <div><span>Change</span><strong id="budgetDelta">₹0</strong></div>
+            </div>
+            <div class="budget-history-list" id="budgetHistoryList"></div>
+          </article>
+
+          <div class="report-note">
+            <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-shield"/></svg></span>
+            <div>
+              <strong>Ready to share</strong>
+              <p>“Download PDF” saves a one-page A4 summary straight to your device — no print dialog. “Share PDF” sends the same file through your device’s share sheet. “Export CSV” opens neatly in Excel or Google Sheets. On the CSV, columns include date, description, vendor, category, stage, payment mode, amount and status.</p>
+            </div>
+            <button class="btn btn-soft" id="exportCsvSecondary"><svg class="icon"><use href="#i-download"/></svg><span>CSV</span></button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile bottom navigation -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button class="bottom-link is-active" data-nav="overview" aria-label="Overview">
+      <svg class="icon"><use href="#i-home"/></svg><span>Home</span>
+    </button>
+    <button class="bottom-link" data-nav="expenses" aria-label="Expenses">
+      <svg class="icon"><use href="#i-receipt"/></svg><span>Expenses</span>
+    </button>
+    <button class="bottom-link" data-nav="dues" aria-label="Dues and reminders">
+      <span class="bottom-icon-wrap"><svg class="icon"><use href="#i-calendar"/></svg><i class="bottom-badge" id="bottomDueBadge">6</i></span><span>Dues</span>
+    </button>
+    <button class="bottom-link" data-nav="funding" aria-label="Funding and loans">
+      <svg class="icon"><use href="#i-wallet"/></svg><span>Funding</span>
+    </button>
+    <button class="bottom-link" data-nav="reports" aria-label="Reports">
+      <svg class="icon"><use href="#i-chart"/></svg><span>Reports</span>
+    </button>
+  </nav>
+
+  <button class="fab" data-open-expense aria-label="Add a new expense">
+    <svg class="icon"><use href="#i-plus"/></svg>
+  </button>
+
+  <!-- ───────────────────────── ADD EXPENSE SHEET ───────────────────────── -->
+  <dialog class="modal" id="expenseDialog" aria-labelledby="expenseDialogTitle">
+    <form class="sheet" id="expenseForm" novalidate>
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Quick add</p>
+          <h2 id="expenseDialogTitle">Log an expense</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="expenseDialog" aria-label="Close expense form">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <label class="amount-field">
+        <span class="amount-currency">₹</span>
+        <input id="expenseAmount" name="amount" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0" required aria-label="Expense amount">
+      </label>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>What was it for?</span>
+          <input id="expenseTitle" name="title" type="text" placeholder="e.g. Cement — 120 bags" maxlength="80" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <span class="select-wrap"><select id="expenseCategory" name="category" required></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field">
+          <span>Construction stage</span>
+          <span class="select-wrap"><select id="expenseStage" name="stage" required></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field">
+          <span>Vendor / payee <small>optional</small></span>
+          <input id="expenseVendor" name="vendor" type="text" placeholder="e.g. Sri Balaji Traders" maxlength="60" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Expense date</span>
+          <input id="expenseDate" name="date" type="date" required>
+        </label>
+      </div>
+
+      <fieldset class="segmented-field" id="expenseModeField">
+        <legend id="expenseModeLegend">Payment mode</legend>
+        <div class="segmented" id="expenseModeGroup">
+          <label><input type="radio" name="expenseMode" value="UPI" checked><span>UPI</span></label>
+          <label><input type="radio" name="expenseMode" value="Bank"><span>Bank</span></label>
+          <label><input type="radio" name="expenseMode" value="Cash"><span>Cash</span></label>
+          <label><input type="radio" name="expenseMode" value="Card"><span>Card</span></label>
+        </div>
+        <p class="mode-credit-note" id="expenseModeNote" hidden><svg class="icon"><use href="#i-credit-card"/></svg>Payment mode is off for vendor credit. Choose it when the bill is marked paid from Dues.</p>
+      </fieldset>
+
+      <label class="switch-row" for="expenseCredit">
+        <span class="switch-copy">
+          <strong>Bought on vendor credit</strong>
+          <small>Don’t deduct cash yet — add it to upcoming dues instead.</small>
+        </span>
+        <input type="checkbox" id="expenseCredit" name="credit">
+        <span class="switch-ui" aria-hidden="true"></span>
+      </label>
+
+      <label class="field credit-date-field" id="creditFields" hidden>
+        <span>Credit due date</span>
+        <input id="expenseDueDate" name="dueDate" type="date">
+      </label>
+
+      <label class="receipt-upload" for="expenseReceipt">
+        <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-camera"/></svg></span>
+        <span class="receipt-upload-copy">
+          <strong>Attach bill / receipt <small>optional</small></strong>
+          <span id="receiptLabel">Snap a photo or upload an image / PDF</span>
+        </span>
+        <span class="receipt-upload-action">Attach</span>
+        <input type="file" id="expenseReceipt" accept="image/*,application/pdf" hidden>
+      </label>
+
+      <label class="check-row" id="removeBillRow" hidden>
+        <input type="checkbox" id="expenseRemoveBill">
+        <span>Remove the attached bill <small id="existingBillName"></small></span>
+      </label>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light" data-close-dialog="expenseDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-grow" id="expenseSubmitBtn"><svg class="icon"><use href="#i-check"/></svg><span>Save expense</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ───────────────────────── ADD DUE SHEET ───────────────────────── -->
+  <dialog class="modal" id="dueDialog" aria-labelledby="dueDialogTitle">
+    <form class="sheet sheet-compact" id="dueForm" novalidate>
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Upcoming payment</p>
+          <h2 id="dueDialogTitle">Add a due</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="dueDialog" aria-label="Close due form">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>Payment title</span>
+          <input id="dueTitle" name="title" type="text" placeholder="e.g. Electrical contractor — second milestone" maxlength="90" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Amount</span>
+          <span class="input-prefix"><i>₹</i><input id="dueAmount" name="amount" type="number" inputmode="decimal" min="1" step="0.01" placeholder="0" required></span>
+        </label>
+        <label class="field">
+          <span>Due date</span>
+          <input id="dueDate" name="dueDate" type="date" required>
+        </label>
+        <label class="field">
+          <span>Payment type</span>
+          <span class="select-wrap"><select id="dueType" name="type" required><option value="contractor">Contractor</option><option value="supplier">Supplier</option><option value="emi">Loan EMI</option><option value="other">Other</option></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field">
+          <span>Stage</span>
+          <span class="select-wrap"><select id="dueStage" name="stage" required></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field field-wide">
+          <span>Vendor / payee <small>optional</small></span>
+          <input id="dueVendor" name="vendor" type="text" placeholder="e.g. Sri Balaji Traders" maxlength="60" autocomplete="off">
+        </label>
+        <label class="field field-wide">
+          <span>Note <small>optional</small></span>
+          <input id="dueNote" name="note" type="text" placeholder="e.g. Release after slab curing" maxlength="100" autocomplete="off">
+        </label>
+      </div>
+
+      <label class="check-row" for="dueRecurring">
+        <input type="checkbox" id="dueRecurring">
+        <span>Repeat monthly <small id="dueRecurringHint">Creates next month’s due automatically when this one is fully paid.</small></span>
+      </label>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light" data-close-dialog="dueDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-grow" id="dueSubmitBtn"><svg class="icon"><use href="#i-plus"/></svg><span>Add to timeline</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ───────────────────────── ADD FUNDING SHEET ───────────────────────── -->
+  <dialog class="modal" id="fundingDialog" aria-labelledby="fundingDialogTitle">
+    <form class="sheet sheet-compact" id="fundingForm" novalidate>
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">New source</p>
+          <h2 id="fundingDialogTitle">Add funding</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="fundingDialog" aria-label="Close funding form">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>Source name</span>
+          <input id="fundingName" name="name" type="text" placeholder="e.g. Gold loan — Muthoot" maxlength="60" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Funding type</span>
+          <span class="select-wrap"><select id="fundingType" name="type" required><option value="home-loan">Home loan</option><option value="top-up">Top-up loan</option><option value="gold">Gold loan</option><option value="family">Family support</option><option value="savings">Personal savings</option><option value="other">Other</option></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field" id="fundingRateField">
+          <span>Interest rate <small>% p.a.</small></span>
+          <input id="fundingRate" name="rate" type="number" inputmode="decimal" min="0" max="40" step="0.01" placeholder="e.g. 9.5">
+        </label>
+        <label class="field" id="fundingSanctionedField">
+          <span>Sanctioned / target <small>optional</small></span>
+          <span class="input-prefix"><i>₹</i><input id="fundingSanctioned" name="sanctioned" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></span>
+        </label>
+        <label class="field">
+          <span id="fundingReceivedLabel">Received so far</span>
+          <span class="input-prefix"><i>₹</i><input id="fundingReceived" name="received" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></span>
+        </label>
+      </div>
+
+      <div class="form-section-label" id="fundingScheduleSection">
+        <span>Dates &amp; schedule</span>
+        <small id="fundingScheduleHint">Add a next due date and amount to create a recurring reminder in Dues.</small>
+      </div>
+      <div class="form-grid form-grid-dates">
+        <label class="field" id="fundingApprovalField">
+          <span>Approval date <small>optional</small></span>
+          <input id="fundingApprovalDate" name="approvalDate" type="date">
+        </label>
+        <label class="field">
+          <span id="fundingReceivedDateLabel">First received on <small>optional</small></span>
+          <input id="fundingReceivedDate" name="receivedDate" type="date">
+        </label>
+        <label class="field" id="fundingDueDateField">
+          <span>Next due date <small>optional</small></span>
+          <input id="fundingDueDate" name="dueDate" type="date">
+        </label>
+        <label class="field" id="fundingDueAmountField">
+          <span>Next payment <small>₹, optional</small></span>
+          <span class="input-prefix"><i>₹</i><input id="fundingDueAmount" name="dueAmount" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></span>
+        </label>
+        <label class="field" id="fundingTenureField">
+          <span>Loan tenure <small>months, optional</small></span>
+          <input id="fundingTenure" name="tenureMonths" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="e.g. 240">
+        </label>
+      </div>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span>Note <small>optional</small></span>
+          <input id="fundingNote" name="note" type="text" placeholder="e.g. 18-month tenure, repay after handover" maxlength="80" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light" data-close-dialog="fundingDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-grow" id="fundingSubmitBtn"><svg class="icon"><use href="#i-plus"/></svg><span>Add funding source</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ───────────────────────── MARK PAID SHEET ───────────────────────── -->
+  <dialog class="modal" id="payDialog" aria-labelledby="payDialogTitle">
+    <form class="sheet sheet-compact" id="payForm" novalidate>
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Settle payment</p>
+          <h2 id="payDialogTitle">Mark as paid</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="payDialog" aria-label="Close payment form">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="pay-summary">
+        <span class="soft-icon soft-icon-lime"><svg class="icon"><use href="#i-check"/></svg></span>
+        <div>
+          <strong id="payTitle">Payment title</strong>
+          <span id="payMeta">Due date</span>
+        </div>
+        <strong class="pay-amount" id="payAmount">₹0</strong>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Payment date</span>
+          <input id="payDate" name="date" type="date" required>
+        </label>
+        <label class="field" id="payAmountField">
+          <span>Amount paying <small id="payAmountHint">Full balance</small></span>
+          <span class="input-prefix"><i>₹</i><input id="payAmountInput" name="payAmount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" required></span>
+        </label>
+        <label class="field">
+          <span>Payment mode</span>
+          <span class="select-wrap"><select id="payMode" name="mode" required><option value="UPI">UPI</option><option value="Bank">Bank transfer</option><option value="Cash">Cash</option><option value="Card">Card</option><option value="Credit">Credit adjustment</option></select><svg class="icon"><use href="#i-chevron-down"/></svg></span>
+        </label>
+        <label class="field">
+          <span>Note <small>optional</small></span>
+          <input id="payNote" name="note" type="text" maxlength="120" placeholder="e.g. First installment" autocomplete="off">
+        </label>
+      </div>
+      <p class="micro-copy" id="payCopy"><svg class="icon"><use href="#i-receipt"/></svg>Paying the full balance records the payment as an expense and updates cash on hand. Pay less to record a partial payment.</p>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light" data-close-dialog="payDialog">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-grow" id="paySubmitBtn"><svg class="icon"><use href="#i-check"/></svg><span>Confirm payment</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ───────────────────────── PROJECTS SHEET ───────────────────────── -->
+  <dialog class="modal" id="projectDialog" aria-labelledby="projectDialogTitle">
+    <div class="sheet sheet-compact project-sheet">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Workspaces</p>
+          <h2 id="projectDialogTitle">Your projects</h2>
+        </div>
+        <button type="button" class="icon-btn" id="projectDialogClose" data-close-dialog="projectDialog" aria-label="Close projects">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <p class="project-sheet-copy" id="projectDialogCopy">Each project keeps its own budget, expenses, dues and funding. Switch between them or create a new one.</p>
+      <div class="project-list" id="projectList"></div>
+      <div class="project-form-wrap" id="projectFormWrap">
+        <div class="project-form-head">
+          <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-plus"/></svg></span>
+          <div>
+            <strong id="projectFormHeading">Create a new project</strong>
+            <small>Every project starts at zero — add budgets and entries as you go.</small>
+          </div>
+        </div>
+        <form id="projectForm" novalidate>
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span>Project name</span>
+              <input id="projectName" name="name" type="text" maxlength="60" placeholder="e.g. Maple Residence" required autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Location <small>optional</small></span>
+              <input id="projectLocation" name="location" type="text" maxlength="60" placeholder="e.g. Pune" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Built-up area <small>sq ft, optional</small></span>
+              <input id="projectArea" name="area" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 2400">
+            </label>
+            <label class="field field-wide">
+              <span>Estimated budget <small id="projectBudgetHint">optional</small></span>
+              <span class="input-prefix"><i>₹</i><input id="projectBudget" name="budget" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></span>
+            </label>
+            <label class="field field-wide" id="projectBudgetReasonField" hidden>
+              <span>Reason for budget change <small id="projectBudgetReasonHint">required — stored with the revision</small></span>
+              <input id="projectBudgetReason" name="budgetReason" type="text" maxlength="200" placeholder="e.g. Revised after structural estimate" autocomplete="off">
+            </label>
+            <div class="stage-split field-wide" id="stageSplit" hidden>
+              <div class="stage-split-head">
+                <span class="stage-split-title">Stage budget split <small>Share of the estimated budget per stage</small></span>
+                <span class="stage-split-total is-ok" id="stageSplitTotal">Total 100%</span>
+              </div>
+              <div id="stageSplitRows"></div>
+              <div class="stage-split-foot">
+                <button type="button" class="auth-config-link" id="stageSplitReset">Reset to typical split</button>
+                <small id="stageSplitHint">Stage budgets in reports use this split.</small>
+              </div>
+            </div>
+          </div>
+          <p class="auth-error" id="projectFormError" hidden></p>
+          <div class="sheet-actions">
+            <button type="button" class="btn btn-light" id="projectCancelBtn" data-close-dialog="projectDialog">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-grow" id="projectSubmitBtn"><svg class="icon"><use href="#i-check"/></svg><span>Create project</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── EXPENSE DETAIL SHEET ───────────────────────── -->
+  <dialog class="modal" id="expenseDetailDialog" aria-labelledby="detailTitle">
+    <div class="sheet sheet-compact detail-sheet">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow" id="detailEyebrow">Expense</p>
+          <h2 id="detailTitle">Expense details</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="expenseDetailDialog" aria-label="Close expense details">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+
+      <div class="detail-hero">
+        <span class="expense-icon" id="detailIcon"><svg class="icon"><use href="#i-receipt"/></svg></span>
+        <div class="detail-hero-copy">
+          <span id="detailMeta">—</span>
+          <strong class="detail-amount" id="detailAmount">₹0</strong>
+        </div>
+        <span class="chip" id="detailStatus">Paid</span>
+      </div>
+
+      <div class="detail-grid">
+        <div><span>Date</span><strong id="detailDate">—</strong></div>
+        <div><span>Category</span><strong id="detailCategory">—</strong></div>
+        <div><span>Stage</span><strong id="detailStage">—</strong></div>
+        <div><span>Vendor / payee</span><strong id="detailVendor">—</strong></div>
+        <div><span>Payment mode</span><strong id="detailMode">—</strong></div>
+        <div><span>Credit due date</span><strong id="detailDueDate">—</strong></div>
+      </div>
+
+      <section class="bill-panel" aria-labelledby="billPanelTitle">
+        <div class="bill-panel-head">
+          <div class="bill-panel-title">
+            <span class="soft-icon soft-icon-green"><svg class="icon"><use href="#i-file"/></svg></span>
+            <div>
+              <strong id="billPanelTitle">Bill / receipt</strong>
+              <small id="billMeta">No bill attached</small>
+            </div>
+          </div>
+          <button type="button" class="btn btn-soft btn-small" id="downloadBillBtn" hidden>
+            <svg class="icon"><use href="#i-download"/></svg><span>Download</span>
+          </button>
+        </div>
+        <div class="bill-preview" id="billPreview"></div>
+      </section>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-soft btn-grow" id="editExpenseBtn"><svg class="icon"><use href="#i-edit"/></svg><span>Edit expense</span></button>
+        <button type="button" class="btn btn-light btn-danger-quiet btn-grow" id="deleteExpenseBtn"><svg class="icon"><use href="#i-trash"/></svg><span>Delete</span></button>
+        <button type="button" class="btn btn-light btn-grow" data-close-dialog="expenseDetailDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── VENDOR LEDGER SHEET ───────────────────────── -->
+  <dialog class="modal" id="vendorDialog" aria-labelledby="vendorDialogTitle">
+    <div class="sheet sheet-compact detail-sheet">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Vendor ledger</p>
+          <h2 id="vendorDialogTitle">Vendor</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="vendorDialog" aria-label="Close vendor ledger">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div class="vendor-dialog-summary">
+        <div><span>Billed</span><strong id="vendorBilled">₹0</strong></div>
+        <div><span>Paid</span><strong id="vendorPaid">₹0</strong></div>
+        <div><span>Outstanding</span><strong id="vendorOutstanding">₹0</strong></div>
+      </div>
+      <div class="vendor-history-list" id="vendorHistoryList"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light btn-block" data-close-dialog="vendorDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── LOAN AMORTISATION SHEET ───────────────────────── -->
+  <dialog class="modal" id="amortDialog" aria-labelledby="amortDialogTitle">
+    <div class="sheet sheet-compact detail-sheet">
+      <div class="sheet-head">
+        <div>
+          <p class="eyebrow">Loan schedule</p>
+          <h2 id="amortDialogTitle">Amortisation</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-dialog="amortDialog" aria-label="Close loan schedule">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <div class="amort-summary">
+        <div><span>Loan amount</span><strong id="amortPrincipal">₹0</strong></div>
+        <div><span>Monthly EMI</span><strong id="amortEmi">₹0</strong></div>
+        <div><span>Tenure</span><strong id="amortTenure">—</strong></div>
+        <div><span>Interest rate</span><strong id="amortRate">—</strong></div>
+        <div><span>Total interest</span><strong id="amortInterest">₹0</strong></div>
+        <div><span>Total payable</span><strong id="amortTotal">₹0</strong></div>
+      </div>
+      <label class="field amort-prepay-field" id="amortPrepayField">
+        <span>Optional prepayment <small>reduces principal at the start of the schedule</small></span>
+        <span class="input-prefix"><i>₹</i><input id="amortPrepay" type="number" inputmode="decimal" min="0" step="1" placeholder="0"></span>
+      </label>
+      <p class="amort-prepay-note" id="amortPrepayNote">Enter a prepayment to see the interest and tenure saved.</p>
+      <div class="amort-table-wrap">
+        <div class="amort-row amort-row-head"><span>#</span><span>Month</span><span>EMI</span><span>Principal</span><span>Interest</span><span>Balance</span></div>
+        <div id="amortScheduleRows"></div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light btn-block" data-close-dialog="amortDialog">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── CUSTOM CONFIRMATION ───────────────────────── -->
+  <dialog class="modal" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="sheet sheet-confirm">
+      <span class="confirm-icon" id="confirmIcon"><svg class="icon"><use href="#i-alert"/></svg></span>
+      <p class="eyebrow" id="confirmEyebrow">Please confirm</p>
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p class="confirm-copy" id="confirmMessage">This action can’t be undone.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-light btn-grow" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary btn-grow" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ───────────────────────── EMAIL CONFIRMATION ───────────────────────── -->
+  <div class="confirm-screen" id="confirmScreen" hidden>
+    <div class="confirm-card">
+      <span class="brand-mark confirm-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg>
+      </span>
+      <span class="confirm-status-icon" id="confirmStatusIcon"><svg class="icon"><use href="#i-check"/></svg></span>
+      <p class="eyebrow" id="confirmEyebrowLabel">Account confirmed</p>
+      <h1 id="confirmHeading">Email confirmed</h1>
+      <p id="confirmBody">Your email is confirmed and your HomeBuild Ledger account is ready.</p>
+      <p class="confirm-close-hint" id="confirmCloseHint">Close this tab and go back to the app.</p>
+    </div>
+  </div>
+
+  <!-- ───────────────────────── AUTH SCREEN ───────────────────────── -->
+  <div class="auth-screen" id="authScreen" hidden>
+    <div class="auth-shell">
+      <section class="auth-brand-panel" aria-label="HomeBuild Ledger">
+        <div class="auth-logo">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M6.5 14.5 16 7l9.5 7.5V25h-19z"/><path d="M11 19.5h10M11 23h7"/></svg>
+          </span>
+          <span class="brand-type">HomeBuild <em>Ledger</em></span>
+        </div>
+        <div class="auth-brand-copy">
+          <p class="eyebrow">Private homeowner workspace</p>
+          <h1>Build your home.<br><em>Know every rupee.</em></h1>
+          <p>Run every house project from one calm ledger — budgets, loans, bills, dues and reports, synced securely to your account.</p>
+        </div>
+        <ul class="auth-points">
+          <li><span class="auth-point-icon"><svg class="icon"><use href="#i-folder"/></svg></span><div><strong>Many projects, one login</strong><small>Each project keeps its own budget, expenses and funding.</small></div></li>
+          <li><span class="auth-point-icon"><svg class="icon"><use href="#i-file"/></svg></span><div><strong>Bills stored safely</strong><small>Compressed bill photos and PDFs upload to private storage.</small></div></li>
+          <li><span class="auth-point-icon"><svg class="icon"><use href="#i-calendar"/></svg></span><div><strong>Reminders that follow your dates</strong><small>Funding approval, receipt and due dates drive upcoming dues.</small></div></li>
+        </ul>
+        <p class="auth-brand-foot">A Personal Finance &amp; Construction Expense Tracker Built for Homeowners</p>
+      </section>
+
+      <main class="auth-panel">
+        <div class="auth-card">
+          <div id="authConfigView" hidden>
+            <p class="eyebrow">Backend setup</p>
+            <h2>Connect Supabase</h2>
+            <p class="auth-copy">Add your Supabase project URL and publishable key to switch on accounts and cloud sync.</p>
+            <form id="authConfigForm" novalidate>
+              <label class="field">
+                <span>Project URL</span>
+                <input id="setupUrl" type="url" inputmode="url" placeholder="https://your-project.supabase.co" autocomplete="off" spellcheck="false" required>
+              </label>
+              <label class="field">
+                <span>Publishable key (or legacy anon key)</span>
+                <input id="setupKey" type="text" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false" required>
+              </label>
+              <p class="auth-error" id="setupError" hidden></p>
+              <button type="submit" class="btn btn-primary btn-block" id="setupSubmitBtn">Save &amp; continue</button>
+            </form>
+            <details class="setup-steps">
+              <summary>First-time Supabase setup</summary>
+              <ol>
+                <li>Create a project at supabase.com.</li>
+                <li>Open the SQL editor and run <a href="supabase/schema.sql" target="_blank" rel="noopener"><code>supabase/schema.sql</code></a> — it creates the tables, secure row-level policies and the private <code>bills</code> storage bucket.</li>
+                <li>In Project Settings → API Keys, copy the project URL and publishable key into this form.</li>
+                <li>In Authentication → Providers, keep Email enabled. Turn off “Confirm email” for instant sign-in, or keep it on and use the email link — it opens a confirmation page that asks you to close that tab and go back to the app.</li>
+                <li>If Confirm email is on, add this app’s URL to Authentication → URL Configuration → Redirect URLs so the confirmation link can return here.</li>
+              </ol>
+            </details>
+            <button type="button" class="auth-config-link" id="setupBackBtn" hidden>← Back to sign in</button>
+          </div>
+
+          <div id="authFormView" hidden>
+            <div class="auth-tabs" role="tablist" aria-label="Account access">
+              <button type="button" role="tab" data-auth-tab="signin" class="is-active" aria-selected="true">Sign in</button>
+              <button type="button" role="tab" data-auth-tab="signup" aria-selected="false">Create account</button>
+            </div>
+            <h2 id="authTitle">Welcome back</h2>
+            <p class="auth-copy" id="authSubtitle">Sign in to open your projects and pick up where you left off.</p>
+            <form id="authForm" novalidate>
+              <label class="field" id="authNameField" hidden>
+                <span>Full name</span>
+                <input id="authName" type="text" maxlength="60" placeholder="e.g. Vibha S" autocomplete="name">
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input id="authEmail" type="email" inputmode="email" placeholder="you@example.com" autocomplete="email" required>
+              </label>
+              <label class="field">
+                <span>Password</span>
+                <input id="authPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" minlength="6" required>
+              </label>
+              <div class="auth-captcha" id="authCaptcha" hidden></div>
+              <p class="auth-error" id="authError" hidden></p>
+              <p class="auth-notice" id="authNotice" hidden></p>
+              <button type="submit" class="btn btn-primary btn-block btn-large" id="authSubmitBtn">Sign in</button>
+            </form>
+            <p class="auth-switch" id="authSwitchCopy">New to HomeBuild Ledger? <button type="button" id="authSwitchLink">Create an account</button></p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/vendor/pdf-lib.min.js"></script>
+  <script src="assets/vendor/fontkit.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

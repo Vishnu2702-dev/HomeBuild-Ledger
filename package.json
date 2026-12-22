@@ -1,0 +1,24 @@
+{
+  "name": "homebuild-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile-first construction finance tracker for homeowners — budget, loans, expenses, dues and reports.",
+  "license": "MIT",
+  "author": "Vishnu Chaithanya A V",
+  "keywords": [
+    "construction",
+    "finance-tracker",
+    "homebuilding",
+    "supabase",
+    "pwa",
+    "vanilla-javascript"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check": "node --check app.js && node --check sw.js && node --check server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

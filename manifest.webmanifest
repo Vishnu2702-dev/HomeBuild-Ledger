@@ -1,0 +1,53 @@
+{
+  "name": "HomeBuild Ledger — Construction Finance Tracker",
+  "short_name": "HomeBuild",
+  "description": "Track construction budgets, loan tranches, daily site expenses and upcoming payment dues from one mobile-first dashboard.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f1ea",
+  "theme_color": "#153f33",
+  "categories": ["finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add expense",
+      "short_name": "Add expense",
+      "description": "Quickly log a construction expense",
+      "url": "./#expenses"
+    },
+    {
+      "name": "Dues & reminders",
+      "short_name": "Dues",
+      "description": "Review upcoming payments",
+      "url": "./#dues"
+    }
+  ]
+}
