@@ -5317,6 +5317,32 @@ body.is-auth .skip-link {
   color: #f2a27f;
 }
 
+.auth-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgba(217, 241, 111, 0.32);
+  border-radius: 999px;
+  background: rgba(217, 241, 111, 0.1);
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+
+.auth-tagline-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(217, 241, 111, 0.16);
+}
+
 .auth-brand-copy .eyebrow {
   color: rgba(238, 243, 232, 0.62);
 }
@@ -6050,6 +6076,20 @@ html:not([data-theme="dark"]) .project-item.is-active .project-item-state {
     gap: 22px;
     padding: 26px 24px 28px;
     min-height: auto;
+  }
+
+  .auth-tagline {
+    align-items: flex-start;
+    margin-bottom: 14px;
+    padding: 7px 12px 7px 11px;
+    border-radius: 14px;
+    font-size: 10px;
+    line-height: 1.45;
+    letter-spacing: 0.07em;
+  }
+
+  .auth-tagline-dot {
+    margin-top: 4px;
   }
 
   .auth-brand-copy h1 {
